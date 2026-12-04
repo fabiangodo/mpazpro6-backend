@@ -10,5 +10,7 @@ public record ProgresoEstudianteDto(
     int maxIntentos,
     long intentosRealizados,
     long intentosDisponibles,
-    Integer ultimoPorcentaje
+    Integer ultimoPorcentaje,
+    Integer ultimoCorrectas,
+    Integer ultimoTotal
 ) {}

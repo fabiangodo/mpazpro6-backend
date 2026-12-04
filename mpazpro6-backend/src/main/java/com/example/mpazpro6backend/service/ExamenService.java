@@ -287,6 +287,37 @@ public class ExamenService {
         return convertirSesion(sesion);
     }
 
+    private List<RevisionExamenDto> construirRevision(SesionExamen sesion) {
+        if (sesion.estado != EstadoSesionExamen.FINALIZADA) {
+            throw error(HttpStatus.CONFLICT, "Examen no finalizado");
+        }
+        List<PreguntaExamenInternaDto> banco = leerPreguntas(sesion);
+        List<Integer> ids = banco.stream().map(PreguntaExamenInternaDto::id).toList();
+        List<Respuesta> guardadas = entityManager.createQuery(
+            "select r from Respuesta r where r.usuarioId = :usuario " +
+            "and r.numeroIntento = :numero and r.preguntaId in :ids", Respuesta.class)
+            .setParameter("usuario", sesion.usuarioId)
+            .setParameter("numero", sesion.numeroIntento)
+            .setParameter("ids", ids)
+            .getResultList();
+        Map<Integer, Respuesta> porPregunta = new HashMap<>();
+        for (Respuesta r : guardadas) {
+            if (porPregunta.put(r.preguntaId, r) != null) {
+                throw error(HttpStatus.INTERNAL_SERVER_ERROR, "Respuesta duplicada");
+            }
+        }
+        List<RevisionExamenDto> revision = new ArrayList<>();
+        for (PreguntaExamenInternaDto p : banco) {
+            Respuesta r = porPregunta.get(p.id());
+            if (r == null) {
+                throw error(HttpStatus.INTERNAL_SERVER_ERROR, "Respuesta guardada no encontrada");
+            }
+            revision.add(new RevisionExamenDto(p.id(), r.indiceElegido,
+                p.indiceCorrecta(), r.esCorrecta, p.retroalimentacion()));
+        }
+        return revision;
+    }
+
     private ResultadoExamenDto resultado(
             SesionExamen sesion) {
 
@@ -309,6 +340,11 @@ public class ExamenService {
                 "Informe no encontrado"
             ));
 
+        ConfigPrueba config = configs.findById(sesion.oaCodigo).orElse(null);
+        int max = config == null ? 0 : config.maxIntentos;
+        long usados = intentos.countByUsuarioIdAndOaCodigo(sesion.usuarioId, sesion.oaCodigo);
+        long restantes = config != null && config.habilitada && config.estado == EstadoContenido.PUBLICADO
+            ? Math.max(0L, max - usados) : 0L;
         return new ResultadoExamenDto(
             sesion.id,
             intento.id,
@@ -318,7 +354,10 @@ public class ExamenService {
             intento.correctas,
             intento.total,
             informe.porcentaje,
-            informe.clasificacion.name()
+            informe.clasificacion.name(),
+            max,
+            restantes,
+            construirRevision(sesion)
         );
     }
 

@@ -1,6 +1,7 @@
 package com.example.mpazpro6backend.dto;
 
 import java.util.UUID;
+import java.util.List;
 
 public record ResultadoExamenDto(
     UUID sesionId,
@@ -11,5 +12,8 @@ public record ResultadoExamenDto(
     int correctas,
     int total,
     int porcentaje,
-    String clasificacion
+    String clasificacion,
+    int maxIntentos,
+    long intentosRestantes,
+    List<RevisionExamenDto> revision
 ) {}

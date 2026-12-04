@@ -2,6 +2,7 @@ package com.example.mpazpro6backend.config;
 
 import com.example.mpazpro6backend.repository.UsuarioRepository;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -75,6 +76,7 @@ public class SecurityConfig {
                 )
             )
             .authorizeHttpRequests(auth -> auth
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/auth/login").permitAll()
                 .requestMatchers("/api/utp/**").hasRole("UTP")
                 .requestMatchers("/api/docente/**").hasRole("DOCENTE")

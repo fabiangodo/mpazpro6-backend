@@ -51,4 +51,9 @@ public class ActividadController {
         );
     }
 
+    @GetMapping("/objetivos")
+    public List<com.example.mpazpro6backend.model.ObjetivoAprendizaje> objetivos(
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.listarObjetivos(jwt.getSubject());
+    }
 }

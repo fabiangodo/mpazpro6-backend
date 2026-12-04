@@ -252,10 +252,13 @@ public class EstudianteService {
                 ? Math.max(0L, maxIntentos - realizados)
                 : 0L;
 
-        Integer ultimoPorcentaje = intentos
+        var ultimoIntento = intentos
             .findFirstByUsuarioIdAndOaCodigoOrderByNumeroDesc(
                 usuarioId, oaCodigo
             )
+            .orElse(null);
+
+        Integer ultimoPorcentaje = java.util.Optional.ofNullable(ultimoIntento)
             .map(i -> i.total > 0
                 ? (i.correctas * 100) / i.total
                 : 0)
@@ -271,8 +274,25 @@ public class EstudianteService {
             maxIntentos,
             realizados,
             disponibles,
-            ultimoPorcentaje
+            ultimoPorcentaje,
+            ultimoIntento == null ? null : ultimoIntento.correctas,
+            ultimoIntento == null ? null : ultimoIntento.total
         );
     }
 
+    @Transactional(readOnly = true)
+    public List<ObjetivoAprendizaje> listarObjetivos(String usuarioId) {
+        Usuario usuario = verificarEstudiante(usuarioId);
+
+        if (usuario.getCurso() == null) {
+            return List.of();
+        }
+
+        return objetivos.findAll().stream()
+            .filter(o -> o.estado == EstadoContenido.PUBLICADO ||
+                         o.estado == EstadoContenido.AUTORIZADO)
+            .filter(o -> asignaciones.existsByOaCodigoAndCurso(
+                o.codigo, usuario.getCurso()))
+            .toList();
+    }
 }
