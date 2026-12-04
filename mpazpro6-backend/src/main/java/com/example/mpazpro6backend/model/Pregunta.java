@@ -26,4 +26,6 @@ public class Pregunta {
 
     @Column(columnDefinition = "TEXT")
     public String retroalimentacion = "";
+
+    public boolean activa = true;
 }

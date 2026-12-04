@@ -12,4 +12,8 @@ public interface PreguntaRepository
     List<Pregunta> findByOaCodigoAndTipo(
         String oaCodigo, TipoPregunta tipo
     );
+
+    List<Pregunta> findByOaCodigoAndTipoAndActivaTrueOrderByDificultadAscIdAsc(
+        String oaCodigo, TipoPregunta tipo
+    );
 }
